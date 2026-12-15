@@ -182,7 +182,7 @@ git tag v0.2.2
 git push origin main --tags
 ```
 
-CI 会依次跑 `npm run build`、`npm run check`、`npm publish --access public`，并自动生成 provenance 证明。验证：
+CI 会依次跑 `npm run build`、`npm run check`、`npm publish --access public`，并自动生成 provenance 证明。若该版本**已经在 npm 上**（例如事后补打 tag、或重复触发），工作流只打印一条 notice 并跳过 publish，job 仍判定成功，不会出现红叉。验证：
 
 ```powershell
 npm view dsh-thinking-dial version --registry=https://registry.npmjs.org/
@@ -195,7 +195,7 @@ git commit --allow-empty -m "[publish] release 0.2.2"
 git push origin main
 ```
 
-workflow 的三个触发条件：`v*` tag、手动 `workflow_dispatch`、main 上带 `[publish]` 的提交。
+workflow 的三个触发条件：`v*` tag、手动 `workflow_dispatch`、main 上带 `[publish]` 的提交。因为带了"版本已存在则跳过"的守卫，这三种触发都可以重复执行，补打历史 tag 也是安全的。
 
 版本变更见 [CHANGELOG.md](CHANGELOG.md)。
 
