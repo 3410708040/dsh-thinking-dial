@@ -2,12 +2,20 @@ name: publish
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
   workflow_dispatch:
 
 jobs:
   npm:
+    # Publishes when:
+    #   - a v* tag is pushed (normal release path)
+    #   - the workflow is dispatched manually
+    #   - a commit on main carries the [publish] marker in its message
+    #     (fallback for networks where git push over 443 is blocked)
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message || '', '[publish]')
     runs-on: ubuntu-latest
     permissions:
       contents: read
