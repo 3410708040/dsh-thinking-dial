@@ -43,18 +43,34 @@
 包是标准 dsh bundle（`package.json` 的 `dsh.bundle.patch` 指向包内 `cordis.patch.yml`），装上去会自动 insert 一条 `ui-thinking-dial` 条目，不需要手改 profile 的 patch。
 
 ```powershell
-# 本地目录
-dsh plugin --profile desktop add D:\path\to\dsh-thinking-dial
+# 从 npm 装（推荐）
+dsh plugin --profile desktop add dsh-thinking-dial
 
 # 或者 Git 仓库
 dsh plugin --profile desktop add https://github.com/3410708040/dsh-thinking-dial.git
+
+# 或者本地目录
+dsh plugin --profile desktop add D:\path\to\dsh-thinking-dial
 ```
+
+也可以在插件页点「添加插件」，把上面的包名或 URL 填进去。
 
 手动安装（等价做法）：把包加进 profile 的 `dependencies`（`pnpm add`），再确认 `dsh.profile.bundles` 里出现 `dsh-thinking-dial`；不想走 bundles 的话，直接在 profile 的 `cordis.patch.yml` 末尾 insert 同样一条。
 
 装完重启 dsh。
 
 > **别忘了 `dependencies`。** 插件的「插件 → 已安装插件」页只列出 profile `dependencies` 里声明过的包（`dsh.profile.bundles` 只决定"是否加载"）。只写 `bundles` 不写依赖时，插件能正常生效，但插件页里看不到它、也没有开关。两条都齐才是完整安装。
+
+## 升级
+
+插件页的「更新」按钮只对官方按需插件开放，社区插件（包括本包）统一是**卸载后重新安装**：
+
+```powershell
+dsh plugin --profile desktop remove dsh-thinking-dial
+dsh plugin --profile desktop add dsh-thinking-dial
+```
+
+从 npm 装的好处是这一步拿到的永远是最新发布版本；从 Git 装拿到的是某次提交，没有版本可比。
 
 ## 配置
 
