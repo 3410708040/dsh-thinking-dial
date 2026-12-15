@@ -11,17 +11,26 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write   # Trusted Publishing (OIDC) — no NPM_TOKEN secret needed
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           registry-url: https://registry.npmjs.org
+
+      # Trusted Publishing needs npm >= 11.5.1
+      - name: Update npm
+        run: npm install -g npm@latest
+
       - name: Build inlined client
         run: npm run build
+
       - name: Syntax check
         run: npm run check
+
+      # npm exchanges the GitHub OIDC token for a short-lived publish token.
+      # Provenance is generated automatically for public repos.
       - name: Publish
         run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
