@@ -1,0 +1,16 @@
+# dsh-thinking-dial — bundle patch.
+#
+# Inserting this row is all an install needs: the row id is the plugin entry id
+# (unique per profile), and `name` resolves to this package. Optional tuning goes
+# next to it, e.g.
+#
+#   - insert:
+#       - id: ui-thinking-dial
+#         name: dsh-thinking-dial
+#         config:
+#           offsetX: 402
+#           offsetY: -122
+#           height: 176
+- insert:
+    - id: ui-thinking-dial
+      name: dsh-thinking-dial

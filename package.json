@@ -1,0 +1,57 @@
+{
+	"name": "dsh-thinking-dial",
+	"version": "0.2.0",
+	"description": "A whale-maid portrait beside the DSH composer that changes pose with the reasoning effort level.",
+	"type": "module",
+	"main": "lib/index.js",
+	"exports": {
+		".": "./lib/index.js",
+		"./client": "./lib/client.js",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"LICENSE",
+		"README.md",
+		"lib",
+		"cordis.patch.yml",
+		"assets/faces",
+		"assets/plugin-icon.png"
+	],
+	"icon": "assets/plugin-icon.png",
+	"keywords": [
+		"dsh",
+		"dsh-plugin",
+		"deepseek-harness",
+		"ui",
+		"reasoning",
+		"thinking-effort"
+	],
+	"license": "MIT",
+	"engines": {
+		"node": ">=20"
+	},
+	"scripts": {
+		"build": "node scripts/build.mjs",
+		"check": "node --check lib/client.js && node --check lib/index.js"
+	},
+	"peerDependencies": {
+		"@deepseek-ai/cordis": "~4.0.5",
+		"@deepseek-ai/dsh": ">=0.2.0-rc.2 <0.3.0-0"
+	},
+	"peerDependenciesMeta": {
+		"@deepseek-ai/dsh": {
+			"optional": true
+		}
+	},
+	"dsh": {
+		"bundle": {
+			"patch": "./cordis.patch.yml"
+		},
+		"client": {
+			"inject": [
+				"@deepseek-ai/dsh-client-ui-model-selection"
+			],
+			"platform": "web"
+		}
+	}
+}

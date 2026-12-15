@@ -1,0 +1,164 @@
+# dsh-thinking-dial
+
+给 DeepSeek Harness（dsh）输入框右侧加一个**会跟着推理等级换姿势的鲸鱼娘立绘**。
+
+不新增滑杆、不新增按钮、不改布局宽度——只读 composer 自带的模型目录，所以你在「推理等级」菜单里改档，立绘立刻跟着换形态。
+
+| 困 | 半醒 | 清醒 | 燃 |
+|:--:|:--:|:--:|:--:|
+| ![sleep](assets/faces/sleep.webp) | ![half](assets/faces/half.webp) | ![open](assets/faces/open.webp) | ![burn](assets/faces/burn.webp) |
+
+## 它做什么
+
+- 从 `modelDirectories` 拿到当前会话路由到的模型，读它的 `reasoning.efforts`（adapter 公布的档位表）和当前 `reasoningEffort`。
+- 按 `index / (count - 1)` 算比例，映射到四种形态，切换时带各自独立的呼吸/摇曳动效。
+- 最高档（燃）额外叠一层暖金光晕。
+- 仅监听，不写入：改档还是走官方菜单，插件只负责"看得见"。
+
+## 四态与触发
+
+| 形态 | 姿势 | 触发比例 | 动效 |
+|:--|:--|:--|:--|
+| `sleep` 困 | 抱枕头蜷坐打盹 | `0 ≤ r < 0.12` | 5.4s 轻微起伏 + 0.7° 侧倾 |
+| `half` 半醒 | 站立伸懒腰 | `0.12 ≤ r < 0.45` | 4.4s 上浮 + ±0.7° 摇摆 |
+| `open` 清醒 | 站立低头看手账 | `0.45 ≤ r < 0.995` | 3.6s 呼吸缩放 |
+| `burn` 燃 | 跃起张臂 + 金光 | `r ≥ 0.995` | 2.4s 大起伏 + ±1° 摆动 |
+
+`prefers-reduced-motion` 开着时全部关掉动效。
+
+## 档位自适应
+
+不是所有模型都发推理档位，所以按实际档位数降级：
+
+| 模型情况 | 表现 |
+|:--|:--|
+| 没有 `reasoning`，或档位 < 2 | **完全不渲染**，不留空位 |
+| 2 档 | 只出 困 / 燃 |
+| 3 档 | 困 / 清醒 / 燃 |
+| ≥ 4 档 | 四态全用 |
+| 子智能体会话 | 不渲染 |
+
+## 安装
+
+包是标准 dsh bundle（`package.json` 的 `dsh.bundle.patch` 指向包内 `cordis.patch.yml`），装上去会自动 insert 一条 `ui-thinking-dial` 条目，不需要手改 profile 的 patch。
+
+```powershell
+# 本地目录
+dsh plugin --profile desktop add D:\path\to\dsh-thinking-dial
+
+# 或者 Git 仓库
+dsh plugin --profile desktop add https://github.com/<owner>/dsh-thinking-dial.git
+```
+
+手动安装（等价做法）：把包加进 profile 的 `dependencies`（`pnpm add`），再确认 `dsh.profile.bundles` 里出现 `dsh-thinking-dial`；不想走 bundles 的话，直接在 profile 的 `cordis.patch.yml` 末尾 insert 同样一条。
+
+装完重启 dsh。
+
+## 配置
+
+默认位置是按 1280px 宽窗口调好的，窄窗口可以调：
+
+```yaml
+- insert:
+    - id: ui-thinking-dial
+      name: dsh-thinking-dial
+      config:
+        offsetX: 402    # 相对输入框右边界的水平位移（px）
+        offsetY: -122   # 相对输入框顶边的垂直位移（px，负数向上）
+        height: 176     # 立绘高度（px）
+```
+
+也可以不碰插件配置，在自定义 CSS 里覆盖变量：
+
+```css
+:root {
+  --tdial-tx: 402px;
+  --tdial-ty: -122px;
+  --tdial-h: 176px;
+}
+```
+
+## 换图 / 重新构建
+
+`assets/faces/{sleep,half,open,burn}.webp` 是唯一素材源，四张都是透明背景 WebP。换图后：
+
+```powershell
+npm run build   # 把四张图 base64 内联进 lib/client.js
+```
+
+构建产物 `lib/client.js` 随包发布，所以**安装方不需要构建，也不需要任何静态资源路由**（对比：皮肤包用 webServer 注册资产前缀，这里直接把图塞进模块）。
+
+做图建议：四张人像高度统一（当前 430px 原图 → 渲染 176px），去掉透明留白让底边齐平，否则切档时会忽高忽低。
+
+## 本地开发：改完怎么挂进 profile
+
+`dsh plugin add` 适合安装方；本地反复改代码时用同步脚本，一条命令把仓库镜像进 profile 并重建产物：
+
+```powershell
+powershell -File scripts/sync-profile.ps1              # 默认 desktop
+powershell -File scripts/sync-profile.ps1 -Profile dev
+```
+
+然后重启 dsh（客户端 bundle 在启动时读取，改完不重启看不到效果）。
+
+为什么用镜像而不是把 `node_modules/dsh-thinking-dial` 做成 junction：dsh 运行时占着该目录，替换成 junction 会失败；镜像则原地覆盖文件，两种情况都能用。
+
+## 目录结构
+
+```
+assets/faces/*.webp    四态原图（素材源）
+assets/plugin-icon.png 插件图标
+src/client.template.js 前端源码（FACES 占位，构建时注入）
+scripts/build.mjs      构建：内联四态立绘 → lib/client.js
+scripts/sync-profile.ps1 本地镜像到 profile + 触发构建
+lib/client.js          构建产物（随包发布，不要在本地手改）
+lib/index.js           host 侧空实现（本插件没有服务端逻辑）
+cordis.patch.yml       bundle patch
+```
+
+## 开发注意（踩过的坑）
+
+这些都是实测撞出来的，写下来省得下次再撞：
+
+1. **包内别放未构建的 `client.js`**。dsh 的客户端模块发现会把包里的 `client.js` 当入口。模板必须叫别的名字（这里是 `src/client.template.js`），否则启动报 `__FACES_JSON__ is not defined`。
+2. **内联替换要用 replaceAll**。占位符若在文件头注释里也出现过一次，`String.replace` 只换第一处，剩下的占位符就在运行时炸。
+3. **client 工厂必须 `return module.exports`**。漏了会得到 `invalid plugin, expect function or object with "apply" method, received undefined`。
+4. **`apply` 里不能直接读 `ctx.config`**，会抛 `cannot get property "config" without inject`。entry 的配置从 `apply(ctx, config)` 的第二个参数拿。
+5. **不要同时用 bundle patch 和 profile `cordis.patch.yml` 挂同一个 id**。bundle 已经 insert 了 `ui-thinking-dial`，profile 里再写一条会撞 id。
+6. `modelDirectories` 由 model-selection 提供，所以它写在 apply 内的 `ctx.inject` 里等待，**不要**放进 `exports.inject`——否则激活被上游插件卡住，界面永远停在 "Loading plugins"。
+
+## 卸载
+
+1. `dsh plugin --profile desktop remove dsh-thinking-dial`，或从 profile `dependencies` 里 `pnpm remove`；
+2. 确认 profile 的 `cordis.patch.yml` / `dsh.profile.bundles` 里不再有 `dsh-thinking-dial` / `ui-thinking-dial`；
+3. 重启 dsh。
+
+## 已知边界
+
+- 只认 adapter 真正上报的 `reasoning.efforts`；模型不发档位就没有东西可读（此时不渲染，而不是瞎猜）。
+- 立绘用 `z-index: 60` 压住消息卡片，避免滚动时被半透明卡片盖住发蓝。
+- 位置是常量偏移，不跟随窗口尺寸自适应；窗口明显变窄时需要调 `offsetX`。
+
+## 素材署名
+
+鲸鱼娘形象来自皮肤 [`@smalltailqwq/dsh-client-ui-skin-maid-atelier`](https://github.com/Small-tailqwq/dsh-deep-whale) 的立绘母版，四种姿势由该母版衍生。皮肤作者未参与本插件；如果你要再分发立绘，请遵守原作者的授权。
+
+## 发布
+
+```powershell
+git init
+git add .
+git commit -m "feat: dsh-thinking-dial 0.2.0 as a dsh bundle plugin"
+git branch -M main
+git remote add origin https://github.com/<owner>/dsh-thinking-dial.git
+git push -u origin main
+
+# 可选：发 npm（若名字被占，改成 @<scope>/dsh-thinking-dial 并同步 name 与 cordis.patch.yml）
+npm publish --access public
+```
+
+`.github/workflows/publish.yml` 会在打 `v*` tag 时跑 `npm publish`，需要仓库 secret `NPM_TOKEN`。
+
+## License
+
+MIT
