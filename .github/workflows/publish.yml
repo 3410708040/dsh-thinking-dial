@@ -38,7 +38,22 @@ jobs:
       - name: Syntax check
         run: npm run check
 
+      # Re-running on an already published version (e.g. back-filling a tag
+      # after a network outage) is a no-op, not a failure.
+      - name: Check whether this version is already on npm
+        id: ver
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if npm view "dsh-thinking-dial@$V" version >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::dsh-thinking-dial@$V 已在 npm 上，跳过发布"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # npm exchanges the GitHub OIDC token for a short-lived publish token.
       # Provenance is generated automatically for public repos.
       - name: Publish
+        if: steps.ver.outputs.exists != 'true'
         run: npm publish --access public
