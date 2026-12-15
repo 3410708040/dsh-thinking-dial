@@ -47,12 +47,14 @@
 dsh plugin --profile desktop add D:\path\to\dsh-thinking-dial
 
 # 或者 Git 仓库
-dsh plugin --profile desktop add https://github.com/<owner>/dsh-thinking-dial.git
+dsh plugin --profile desktop add https://github.com/3410708040/dsh-thinking-dial.git
 ```
 
 手动安装（等价做法）：把包加进 profile 的 `dependencies`（`pnpm add`），再确认 `dsh.profile.bundles` 里出现 `dsh-thinking-dial`；不想走 bundles 的话，直接在 profile 的 `cordis.patch.yml` 末尾 insert 同样一条。
 
 装完重启 dsh。
+
+> **别忘了 `dependencies`。** 插件的「插件 → 已安装插件」页只列出 profile `dependencies` 里声明过的包（`dsh.profile.bundles` 只决定"是否加载"）。只写 `bundles` 不写依赖时，插件能正常生效，但插件页里看不到它、也没有开关。两条都齐才是完整安装。
 
 ## 配置
 
@@ -126,6 +128,7 @@ cordis.patch.yml       bundle patch
 4. **`apply` 里不能直接读 `ctx.config`**，会抛 `cannot get property "config" without inject`。entry 的配置从 `apply(ctx, config)` 的第二个参数拿。
 5. **不要同时用 bundle patch 和 profile `cordis.patch.yml` 挂同一个 id**。bundle 已经 insert 了 `ui-thinking-dial`，profile 里再写一条会撞 id。
 6. `modelDirectories` 由 model-selection 提供，所以它写在 apply 内的 `ctx.inject` 里等待，**不要**放进 `exports.inject`——否则激活被上游插件卡住，界面永远停在 "Loading plugins"。
+7. **手动改 profile 的 `package.json` 别写 BOM**。Windows PowerShell 5.1 的 `Set-Content -Encoding utf8` 会带 BOM，dsh 启动直接 `Unexpected token '﻿'` 整个 profile 挂掉、界面卡在 "Loading plugins"。要么用编辑器存成 UTF-8 无 BOM，要么用 `node -e` 写。
 
 ## 卸载
 
@@ -150,7 +153,7 @@ git init
 git add .
 git commit -m "feat: dsh-thinking-dial 0.2.0 as a dsh bundle plugin"
 git branch -M main
-git remote add origin https://github.com/<owner>/dsh-thinking-dial.git
+git remote add origin https://github.com/3410708040/dsh-thinking-dial.git
 git push -u origin main
 
 # 可选：发 npm（若名字被占，改成 @<scope>/dsh-thinking-dial 并同步 name 与 cordis.patch.yml）

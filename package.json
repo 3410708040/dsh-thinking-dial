@@ -27,6 +27,14 @@
 		"thinking-effort"
 	],
 	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/3410708040/dsh-thinking-dial.git"
+	},
+	"homepage": "https://github.com/3410708040/dsh-thinking-dial#readme",
+	"bugs": {
+		"url": "https://github.com/3410708040/dsh-thinking-dial/issues"
+	},
 	"engines": {
 		"node": ">=20"
 	},
