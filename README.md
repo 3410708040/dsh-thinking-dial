@@ -164,19 +164,40 @@ cordis.patch.yml       bundle patch
 
 ## 发布
 
-```powershell
-git init
-git add .
-git commit -m "feat: dsh-thinking-dial 0.2.0 as a dsh bundle plugin"
-git branch -M main
-git remote add origin https://github.com/3410708040/dsh-thinking-dial.git
-git push -u origin main
+发版走 npm **Trusted Publishing（GitHub Actions OIDC）**：不需要长期 token，也不需要仓库 secret `NPM_TOKEN`。
 
-# 可选：发 npm（若名字被占，改成 @<scope>/dsh-thinking-dial 并同步 name 与 cordis.patch.yml）
-npm publish --access public
+一次性前置条件：
+
+1. npm 账号开启 2FA（`Settings → Two-Factor Authentication`，目前只支持 Security key / Windows Hello）
+2. 包设置页 `Settings → Trusted Publisher` 绑定：`3410708040 / dsh-thinking-dial / publish.yml`，并勾选 Allow npm publish、Allow npm dist-tag
+
+日常发版：
+
+```powershell
+# 1. 改 package.json 的 version（例如 0.2.2）并在 CHANGELOG.md 记一条
+# 2. 提交 + 打 tag
+git add -A
+git commit -m "chore: release 0.2.2"
+git tag v0.2.2
+git push origin main --tags
 ```
 
-`.github/workflows/publish.yml` 会在打 `v*` tag 时跑 `npm publish`，需要仓库 secret `NPM_TOKEN`。
+CI 会依次跑 `npm run build`、`npm run check`、`npm publish --access public`，并自动生成 provenance 证明。验证：
+
+```powershell
+npm view dsh-thinking-dial version --registry=https://registry.npmjs.org/
+```
+
+**网络受限时的兜底**：如果 `git push` 到 `github.com:443` 被重置、tag 推不上去，在提交信息里加 `[publish]` 标记推 main，会触发同一套发布：
+
+```powershell
+git commit --allow-empty -m "[publish] release 0.2.2"
+git push origin main
+```
+
+workflow 的三个触发条件：`v*` tag、手动 `workflow_dispatch`、main 上带 `[publish]` 的提交。
+
+版本变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## License
 
