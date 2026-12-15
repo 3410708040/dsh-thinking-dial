@@ -1,6 +1,6 @@
 {
 	"name": "dsh-thinking-dial",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "A whale-maid portrait beside the DSH composer that changes pose with the reasoning effort level.",
 	"type": "module",
 	"main": "lib/index.js",
