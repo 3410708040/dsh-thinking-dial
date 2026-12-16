@@ -143,6 +143,8 @@ powershell -File scripts/sync-profile.ps1 -Profile dev
 
 然后重启 dsh（客户端 bundle 在启动时读取，改完不重启看不到效果）。
 
+改完跑一条 `npm run verify`：它会依次构建、做语法检查、再把 `lib/client.js` 塞进一个桩环境里执行一遍（假的 `window.__ModuleLoader__`、假的 react），确认模块注册、`apply` / `inject` 导出、slot 注册都不炸。这一步不需要 dsh 开着，适合提交前随手跑。
+
 为什么用镜像而不是把 `node_modules/dsh-thinking-dial` 做成 junction：dsh 运行时占着该目录，替换成 junction 会失败；镜像则原地覆盖文件，两种情况都能用。
 
 ## 目录结构
@@ -152,6 +154,7 @@ assets/faces/*.webp    四态原图（素材源）
 assets/plugin-icon.png 插件图标
 src/client.template.js 前端源码（FACES 占位，构建时注入）
 scripts/build.mjs      构建：内联四态立绘 → lib/client.js
+scripts/smoke-client.mjs 桩环境冒烟测试（不需要 dsh 在跑）
 scripts/sync-profile.ps1 本地镜像到 profile + 触发构建
 lib/client.js          构建产物（随包发布，不要在本地手改）
 lib/index.js           host 侧空实现（本插件没有服务端逻辑）

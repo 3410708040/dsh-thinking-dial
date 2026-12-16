@@ -40,7 +40,9 @@
 	},
 	"scripts": {
 		"build": "node scripts/build.mjs",
-		"check": "node --check lib/client.js && node --check lib/index.js"
+		"check": "node --check lib/client.js && node --check lib/index.js",
+		"smoke": "node scripts/smoke-client.mjs",
+		"verify": "npm run build && npm run check && npm run smoke"
 	},
 	"publishConfig": {
 		"access": "public",

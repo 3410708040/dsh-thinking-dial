@@ -54,6 +54,24 @@ jobs:
 
       # npm exchanges the GitHub OIDC token for a short-lived publish token.
       # Provenance is generated automatically for public repos.
+      #
+      # The version probe above can answer "not on npm yet" while the registry
+      # still holds the version — replication lag, or the same commit published
+      # seconds earlier by the other trigger (main push + tag push both fire).
+      # npm answers E409 in that case; treat it as the no-op it is, or a
+      # perfectly good release leaves a red X next to it.
       - name: Publish
         if: steps.ver.outputs.exists != 'true'
-        run: npm publish --access public
+        run: |
+          set +e
+          npm publish --access public 2>&1 | tee /tmp/publish.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -eq 0 ]; then
+            exit 0
+          fi
+          if grep -qE 'E409|Cannot publish over' /tmp/publish.log; then
+            echo "::notice::dsh-thinking-dial@${{ steps.ver.outputs.version }} 已存在（E409），按幂等处理，不判失败"
+            exit 0
+          fi
+          exit "$status"
