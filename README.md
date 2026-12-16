@@ -72,6 +72,29 @@ dsh plugin --profile desktop add dsh-thinking-dial
 
 从 npm 装的好处是这一步拿到的永远是最新发布版本；从 Git 装拿到的是某次提交，没有版本可比。
 
+### 怎么知道该升级了
+
+0.3.0 起插件自己会看一眼版本：每 6 小时最多向 npm registry 问一次最新版本（缓存写进 `sessionStorage`），有更新时在立绘上方显示一个小徽章 `v0.3.0 ↑`，点开是 GitHub 的 release 说明。
+
+- 它**只看不问事**：不下载、不安装、不改你的 profile；升级动作永远是你自己执行上面那两条命令。
+- 断网、registry 被墙、请求失败，一律什么也不显示，不会在界面上留红字。
+- 不想让它联外网：`config` 里写 `checkUpdates: false`，连这个请求都不发。
+
+## 反馈
+
+Issues 只有两个模板，按用途选，空模板已关闭：
+
+| 模板 | 用来报什么 | 会带上标签 |
+|:--|:--|:--|
+| **Bug report** | 立绘不显示、位置不对、切档不换姿势、加载失败 | `bug` + `needs-triage` |
+| **Feature request** | 新形态、动效、位置尺寸、更多模型/皮肤兼容 | `enhancement` + `needs-triage` |
+
+每条新 issue 会被自动分诊：补 `needs-triage` 标签，贴一条"记到的版本号 + 接下来会做什么 + 通常多久回应"的回复。所以哪怕维护者当天没上网，反馈也不会掉进黑洞——回来扫一遍带 `needs-triage` 的列表，欠了什么一目了然。
+
+想只要个回音，在 issue 里回一句 `ping`。
+
+维护者侧的日常是这样的：每天一封汇总邮件（新 issue、未回应最久的、npm 周下载量、市场 PR 状态）；处理完的 issue 打 `bug`/`enhancement` 之外的结论标签，改完在 CHANGELOG 记一条，推带 `[publish]` 的提交就自动发版。
+
 ## 配置
 
 默认位置是按 1280px 宽窗口调好的，窄窗口可以调：
@@ -81,9 +104,10 @@ dsh plugin --profile desktop add dsh-thinking-dial
     - id: ui-thinking-dial
       name: dsh-thinking-dial
       config:
-        offsetX: 402    # 相对输入框右边界的水平位移（px）
-        offsetY: -122   # 相对输入框顶边的垂直位移（px，负数向上）
-        height: 176     # 立绘高度（px）
+        offsetX: 402        # 相对输入框右边界的水平位移（px）
+        offsetY: -122       # 相对输入框顶边的垂直位移（px，负数向上）
+        height: 176         # 立绘高度（px）
+        checkUpdates: true  # 是否允许检查新版本（false = 完全不发请求）
 ```
 
 也可以不碰插件配置，在自定义 CSS 里覆盖变量：
@@ -132,6 +156,8 @@ scripts/sync-profile.ps1 本地镜像到 profile + 触发构建
 lib/client.js          构建产物（随包发布，不要在本地手改）
 lib/index.js           host 侧空实现（本插件没有服务端逻辑）
 cordis.patch.yml       bundle patch
+.github/ISSUE_TEMPLATE  反馈表单（bug / feature，空模板已关闭）
+.github/workflows       publish（发 npm）、release（建 Release）、triage（自动分诊）
 ```
 
 ## 开发注意（踩过的坑）

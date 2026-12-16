@@ -21,6 +21,81 @@ window.__ModuleLoader__.load({
 		/** Portrait per mood, as data URLs. Replaced by scripts/build.mjs. */
 		const FACES = __FACES_JSON__;
 
+		/** Shipped version and its releases page; filled in by scripts/build.mjs. */
+		const VERSION = "__VERSION__";
+		const RELEASES_URL = "__RELEASES_URL__";
+
+		/**
+		 * Update check. Asks the npm registry for the latest published version at most
+		 * once per six hours per browser, and only ever renders an unobtrusive chip:
+		 * installing is still an explicit `dsh plugin update`, never something this
+		 * plugin does behind the user's back.
+		 */
+		const UPDATE_TTL_MS = 6 * 60 * 60 * 1000;
+		const UPDATE_CACHE_KEY = "dsh-thinking-dial/update";
+		const update = { latest: null, started: false };
+
+		/** Whether the chip may ask the registry at all; set from `config.checkUpdates`. */
+		let updateEnabled = true;
+
+		/** Numeric-ish semantic comparison, ignoring prerelease/build suffixes. */
+		function isNewer(candidate, current) {
+			if (typeof candidate !== "string" || typeof current !== "string") return false;
+			const split = (value) => String(value).split(/[.+-]/).filter((part) => /^\d+$/.test(part)).slice(0, 3).map(Number);
+			const a = split(candidate);
+			const b = split(current);
+			for (let i = 0; i < 3; i += 1) {
+				const left = a[i] === undefined ? 0 : a[i];
+				const right = b[i] === undefined ? 0 : b[i];
+				if (left > right) return true;
+				if (left < right) return false;
+			}
+			return false;
+		}
+
+		/**
+		 * Resolve the latest published version, cached in session storage.
+		 * @param onResult - called once when a version newer than VERSION is known.
+		 */
+		function checkForUpdate(onResult) {
+			if (update.latest !== null && isNewer(update.latest, VERSION)) {
+				onResult(update.latest);
+				return;
+			}
+			if (update.started) return;
+			update.started = true;
+			try {
+				const cached = window.sessionStorage.getItem(UPDATE_CACHE_KEY);
+				if (cached !== null) {
+					const parsed = JSON.parse(cached);
+					if (parsed !== null && typeof parsed === "object" && typeof parsed.at === "number" && Date.now() - parsed.at < UPDATE_TTL_MS) {
+						update.latest = typeof parsed.latest === "string" ? parsed.latest : null;
+						if (isNewer(update.latest, VERSION)) onResult(update.latest);
+						return;
+					}
+				}
+			} catch (error) {
+				/* session storage blocked: fall through to the network path */
+			}
+			if (typeof fetch !== "function") return;
+			Promise.resolve()
+				.then(() => fetch("https://registry.npmjs.org/dsh-thinking-dial/latest", { headers: { accept: "application/json" } }))
+				.then((response) => (response.ok ? response.json() : null))
+				.then((body) => {
+					const latest = body !== null && typeof body === "object" && typeof body.version === "string" ? body.version : null;
+					update.latest = latest;
+					try {
+						window.sessionStorage.setItem(UPDATE_CACHE_KEY, JSON.stringify({ at: Date.now(), latest }));
+					} catch (error) {
+						/* storage is optional */
+					}
+					if (isNewer(latest, VERSION)) onResult(latest);
+				})
+				.catch(() => {
+					/* offline or blocked: no chip, no error */
+				});
+		}
+
 		/** Defaults; overridable per install through the plugin entry's `config`. */
 		const DEFAULTS = {
 			/** Horizontal offset from the composer's right edge, in px. */
@@ -38,6 +113,9 @@ window.__ModuleLoader__.load({
 .tdial-anchor[data-mood="half"] .tdial-art{opacity:.94;filter:drop-shadow(0 4px 10px rgba(0,0,0,.34)) saturate(.94);animation:td-a-half 4.4s ease-in-out infinite}
 .tdial-anchor[data-mood="open"] .tdial-art{animation:td-a-open 3.6s ease-in-out infinite}
 .tdial-anchor[data-mood="burn"] .tdial-art{filter:drop-shadow(0 4px 16px rgba(226,190,122,.55));animation:td-a-burn 2.4s ease-in-out infinite}
+.tdial-badge{position:absolute;left:50%;bottom:calc(var(--tdial-h) - var(--tdial-ty) + 4px);transform:translateX(calc(-50% + var(--tdial-tx,402px)));z-index:61;pointer-events:auto;display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:9px;background:rgba(24,26,32,.82);border:1px solid rgba(226,190,122,.45);color:#e9dcc0;font:500 11px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap;text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);backdrop-filter:blur(4px);transition:background .2s ease,border-color .2s ease,opacity .3s ease;opacity:.92}
+.tdial-badge:hover{background:rgba(34,36,44,.94);border-color:rgba(226,190,122,.72);opacity:1}
+.tdial-badge::before{content:"↑";font-size:10px;opacity:.9}
 @keyframes td-a-sleep{0%,100%{transform:translate(calc(-50% + var(--tdial-tx,402px)),var(--tdial-ty,-122px)) scale(1) rotate(0deg)}50%{transform:translate(calc(-50% + var(--tdial-tx,402px)),calc(var(--tdial-ty,-122px) - 1.5px)) scale(1.004) rotate(-.7deg)}}
 @keyframes td-a-half{0%,100%{transform:translate(calc(-50% + var(--tdial-tx,402px)),var(--tdial-ty,-122px)) rotate(-.7deg)}50%{transform:translate(calc(-50% + var(--tdial-tx,402px)),calc(var(--tdial-ty,-122px) - 3px)) rotate(.7deg)}}
 @keyframes td-a-open{0%,100%{transform:translate(calc(-50% + var(--tdial-tx,402px)),var(--tdial-ty,-122px)) scale(1)}50%{transform:translate(calc(-50% + var(--tdial-tx,402px)),calc(var(--tdial-ty,-122px) - 2px)) scale(1.006)}}
@@ -66,12 +144,13 @@ window.__ModuleLoader__.load({
 
 		/** Coerce the plugin entry's `config` into the option shape, ignoring junk. */
 		function normalizeOptions(config) {
-			const options = { offsetX: DEFAULTS.offsetX, offsetY: DEFAULTS.offsetY, height: DEFAULTS.height };
+			const options = { offsetX: DEFAULTS.offsetX, offsetY: DEFAULTS.offsetY, height: DEFAULTS.height, checkUpdates: true };
 			if (config === undefined || config === null || typeof config !== "object") return options;
 			for (const key of ["offsetX", "offsetY", "height"]) {
 				const value = config[key];
 				if (typeof value === "number" && Number.isFinite(value)) options[key] = value;
 			}
+			if (config.checkUpdates === false) options.checkUpdates = false;
 			if (options.height < 40) options.height = 40;
 			if (options.height > 720) options.height = 720;
 			return options;
@@ -130,6 +209,17 @@ window.__ModuleLoader__.load({
 		 */
 		function ThinkingArt(props) {
 			const directory = props.directory;
+			const [latest, setLatest] = react.useState(null);
+			react.useEffect(() => {
+				if (updateEnabled !== true) return undefined;
+				let alive = true;
+				checkForUpdate((version) => {
+					if (alive) setLatest(version);
+				});
+				return () => {
+					alive = false;
+				};
+			}, []);
 			if (directory === undefined || directory === null || typeof directory.subscribe !== "function" || typeof directory.getSnapshot !== "function") return null;
 			const snapshot = react.useSyncExternalStore(
 				react.useCallback((listener) => directory.subscribe(listener), [directory]),
@@ -152,17 +242,29 @@ window.__ModuleLoader__.load({
 			const ratio = Math.min(1, Math.max(0, index / (count - 1)));
 			const mood = ratio >= 0.995 ? "burn" : ratio >= 0.45 ? "open" : ratio >= 0.12 ? "half" : "sleep";
 
+			const art = jsx("img", {
+				className: "tdial-art",
+				src: FACES[mood],
+				alt: "",
+				draggable: false,
+				"data-mood": mood
+			}, "art");
+			const badge = latest !== null && isNewer(latest, VERSION)
+				? jsx("a", {
+					className: "tdial-badge",
+					href: RELEASES_URL,
+					target: "_blank",
+					rel: "noreferrer noopener",
+					title: "新版 " + latest + " 已发布（当前 " + VERSION + "）· 卸载后重新安装即可升级",
+					children: "v" + latest
+				}, "badge")
+				: null;
+
 			return jsx("span", {
 				className: "tdial-anchor",
 				"data-mood": mood,
-				title: "思考强度：" + labelOf(efforts[index], index),
-				children: jsx("img", {
-					className: "tdial-art",
-					src: FACES[mood],
-					alt: "",
-					draggable: false,
-					"data-mood": mood
-				})
+				title: "思考强度：" + labelOf(efforts[index], index) + (latest !== null && isNewer(latest, VERSION) ? "（有新版本 " + latest + "）" : ""),
+				children: badge === null ? art : [art, badge]
 			});
 		}
 
@@ -191,7 +293,9 @@ window.__ModuleLoader__.load({
 
 		/** Body of {@link apply}, isolated so a throw is traceable. */
 		function applyInner(ctx, config) {
-			installStyle(normalizeOptions(config));
+			const options = normalizeOptions(config);
+			updateEnabled = options.checkUpdates !== false;
+			installStyle(options);
 			ctx.inject(["slots", "modelDirectories"], (scope) => {
 				const models = scope.modelDirectories;
 				const sessions = scope.sessions;

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安装 / 升级 / 配置说明
+    url: https://github.com/3410708040/dsh-thinking-dial#安装
+    about: 装不上、更新后不生效、想挪位置，先看 README 对应章节
+  - name: npm 包页
+    url: https://www.npmjs.com/package/dsh-thinking-dial
+    about: 版本历史、每周下载量、依赖信息

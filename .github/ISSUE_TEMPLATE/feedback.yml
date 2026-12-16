@@ -1,0 +1,58 @@
+name: Feature request
+description: 新形态、新触发规则、位置/尺寸调整、对更多模型或皮肤的支持
+title: "[Idea] "
+labels:
+  - enhancement
+  - needs-triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这个插件的边界很小：**只读**模型的推理档位，画一张立绘，不写档位、不加控件。
+        贴着这个边界的建议基本都能做；要加滑杆、加按钮、改档位联动的建议，会被拒。
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 方向
+      options:
+        - 形象 / 新姿势
+        - 动效
+        - 位置与尺寸
+        - 档位映射规则
+        - 模型或皮肤兼容
+        - 更新提示
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: 你想要什么
+      placeholder: 五档模型时希望有第五种形态，而不是最高两档共用「燃」
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: 为什么现在不够用
+      description: 说清具体场景，比"希望更好看"有用得多
+      placeholder: 极速和轻思两档看起来一样，分不清模型到底在哪个档位
+    validations:
+      required: true
+
+  - type: textarea
+    id: reference
+    attributes:
+      label: 参考图 / 参考实现
+      description: 有图直接拖进来，有别的插件这样做的给链接
+
+  - type: checkboxes
+    id: boundary
+    attributes:
+      label: 边界确认
+      options:
+        - label: 这个建议不需要插件去修改推理档位或新增控件
+          required: true

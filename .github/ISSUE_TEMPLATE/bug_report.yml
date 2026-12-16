@@ -1,0 +1,94 @@
+name: Bug report
+description: 立绘不显示、位置不对、动效异常、加载失败等具体故障
+title: "[Bug] "
+labels:
+  - bug
+  - needs-triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先花一分钟把能定位问题的信息填全，比来回追问快得多。
+        如果只是"想让它更好看"，用 Feature request 模板；装不上先在 README 的「安装」「开发注意」里对一遍。
+
+  - type: input
+    id: dsh-version
+    attributes:
+      label: dsh 版本
+      description: 主界面「设置 → 关于」，或 `dsh --version`
+      placeholder: 0.2.1-rc.3
+    validations:
+      required: true
+
+  - type: input
+    id: plugin-version
+    attributes:
+      label: 插件版本
+      description: 插件页卡片上显示的版本号
+      placeholder: 0.3.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: 系统
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际发生了什么
+      description: 越具体越好：截图、录屏、控制台报错都贴在这里
+      placeholder: 立绘出现在输入框正上方，挡住了输入区；窗口宽度 1000px
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你期望的结果
+      placeholder: 立绘应该在输入框右侧、不压住任何控件
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开 dsh，进入某个模型有四档推理的会话
+        2. 把推理等级从「标准」切到「极限」
+        3. 立绘没有换姿势，仍是半醒
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: 环境补充
+      description: 窗口宽度、有没有同时装皮肤类插件（如 maid-atelier 皮肤包）、用的是哪个模型
+      placeholder: 1280x800 / 装了 maid-atelier 0.1.9 / 模型 qwen3.5-4b
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 控制台或日志
+      description: 有就贴，没有留空。dsh 里 `Ctrl+Shift+I` 打开开发者工具
+      render: shell
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我确认这是插件本身的问题，而不是 dsh 或模型适配层的问题
+          required: true
+        - label: 我已经在 Issues 里搜过，没有重复
+          required: true

@@ -25,9 +25,25 @@ async function main() {
 	if (!template.includes("__FACES_JSON__")) {
 		throw new Error("src/client.template.js is missing the FACES placeholder");
 	}
-	const output = template.split("__FACES_JSON__").join(JSON.stringify(faces, null, "\t"));
-	if (output.includes("__FACES_JSON__")) {
-		throw new Error("placeholder survived the build");
+
+	const manifest = JSON.parse(await readFile(resolve(ROOT, "package.json"), "utf8"));
+	const repoUrl = String(manifest.repository && manifest.repository.url ? manifest.repository.url : manifest.homepage)
+		.replace(/^git\+/, "")
+		.replace(/\.git$/, "");
+	const releasesUrl = `${repoUrl}/releases`;
+	const replacements = {
+		__FACES_JSON__: JSON.stringify(faces, null, "\t"),
+		__VERSION__: String(manifest.version),
+		__RELEASES_URL__: releasesUrl
+	};
+	let output = template;
+	for (const [placeholder, value] of Object.entries(replacements)) {
+		output = output.split(placeholder).join(value);
+	}
+	for (const placeholder of Object.keys(replacements)) {
+		if (output.includes(placeholder)) {
+			throw new Error(`${placeholder} survived the build`);
+		}
 	}
 
 	await mkdir(resolve(ROOT, "lib"), { recursive: true });
