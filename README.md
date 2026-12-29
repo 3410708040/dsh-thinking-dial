@@ -6,7 +6,9 @@
 
 | 困 | 半醒 | 清醒 | 燃 |
 |:--:|:--:|:--:|:--:|
-| ![sleep](assets/faces/sleep.webp) | ![half](assets/faces/half.webp) | ![open](assets/faces/open.webp) | ![burn](assets/faces/burn.webp) |
+| ![sleep](https://raw.githubusercontent.com/3410708040/dsh-thinking-dial/main/assets/faces/sleep.webp) | ![half](https://raw.githubusercontent.com/3410708040/dsh-thinking-dial/main/assets/faces/half.webp) | ![open](https://raw.githubusercontent.com/3410708040/dsh-thinking-dial/main/assets/faces/open.webp) | ![burn](https://raw.githubusercontent.com/3410708040/dsh-thinking-dial/main/assets/faces/burn.webp) |
+
+> 这四态就是产品本体：装在 dsh 输入框右侧，改推理档位就换姿势。图走绝对地址，GitHub 和 npm 页面都显示得出来。
 
 ## 它做什么
 
